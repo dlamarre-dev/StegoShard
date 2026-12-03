@@ -55,11 +55,19 @@ const ACCEPTED: Record<string, string> = {
     '@stryker-mutator/core (~10.2.4) and @microsoft/api-extractor (pins 10.2.3); ' +
     'eslint and @typescript-eslint moved to 11 in 10.15.0 and 8.73.0. Not ' +
     'forced through an override: 11.0 removed makeRe() and Minimatch#regexp. ' +
-    'and in no shipped bundle (.bundled/*.json). Two independent conditions keep ' +
+    'In no shipped bundle (.bundled/*.json). Two independent conditions keep ' +
     'it out of reach: the amplification needs optimizationLevel >= 2, which no ' +
     'dependent sets (the default is 1), and it needs an attacker-supplied pattern, ' +
     'while every pattern these tools compile comes from config committed here. ' +
     'Drop once the dependents accept minimatch 11.',
+  'GHSA-c859-jr93-m5j4':
+    'minimatch 7.4.0 to 11.0.7: escape() output can match more or less than the ' +
+    'literal it was given. The 11.x copies (eslint, @typescript-eslint) are at ' +
+    '11.0.9 or later and patched; the advisory names no 10.x fix, so it still ' +
+    'matches the two 10.x copies under @microsoft/api-extractor (pins 10.2.3) and ' +
+    '@stryker-mutator/core (~10.2.4). Out of reach: neither tool calls escape() ' +
+    '(checked in every file of theirs that loads minimatch), our own code does ' +
+    'not use minimatch, and it is in no shipped bundle. Drop with the entry above.',
 };
 
 const ATTEMPTS = 3;
