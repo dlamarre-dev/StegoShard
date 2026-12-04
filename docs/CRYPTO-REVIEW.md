@@ -951,13 +951,31 @@ The scheme is **entirely symmetric**: `Argon2id` (KDF) → `AES-256-GCM` (AEAD) 
 layer (§6a). There is **no asymmetric cryptography anywhere**: no RSA, no
 Diffie-Hellman, no elliptic curves (ECDH/ECDSA/Ed25519), so **Shor's algorithm has
 nothing to break**. Public builds contain no network integration or asymmetric
-cryptographic protocol; release provenance signatures are outside the vault format.
+cryptographic protocol. The asymmetric cryptography that does exist sits in how the
+software is delivered, not in the vault format; the delivery paragraph below says where.
 
 Against **Grover's algorithm**, the symmetric primitives keep an adequate margin:
 AES-256 retains ~128-bit effective key strength and SHA-256 ~128-bit collision
 resistance post-quantum, both above the 112-bit floor NIST accepts for long-term use.
 No migration to PQC (ML-KEM / ML-DSA) is required, because there is no key-establishment
 or signature step to migrate.
+
+**Delivery is where asymmetric cryptography remains, and it is not ours.** Two paths
+carry StegoShard to a user, and both rest on RSA or elliptic curves today. The web app
+(GitHub Pages) and every download (source, release binaries) arrive over **HTTPS**,
+whose TLS key exchange and server certificates are classical. Release archives carry a
+**build-provenance attestation** (Sigstore, ECDSA), and store-distributed extensions are
+signed by the store. A quantum adversary who can break those can serve a tampered copy
+of StegoShard. The threat differs from the one against vaults in two ways. It is
+**active and real-time**: the attacker has to substitute code at the moment it is
+fetched, because no secret travels over these channels (the app runs locally, and a
+vault is never uploaded), so recording traffic today and decrypting it later yields
+nothing. And it is **remediated by the platforms, not by the format**: post-quantum TLS
+key exchange is already rolling out in browsers and CDNs, and Sigstore and the stores
+will have to migrate their signatures. None of it requires a format change, and a
+vault written today stays readable by a StegoShard obtained over a post-quantum channel
+tomorrow. A user who wants to remove the delivery path from their trust is better off
+building from a verified clone, or running a copy they already hold offline.
 
 **Continuous verification.** The CI `crypto-scan` job (`.github/workflows/ci.yml`) runs
 the QRAMM scanners on every push/PR and **fails on any new HIGH/CRITICAL algorithm**
