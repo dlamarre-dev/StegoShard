@@ -41,6 +41,10 @@ import {
   encode as encodeJpeg,
   JpegUnsupportedError,
 } from '../src/core/jpeg-coeff';
+import { zipSync } from 'fflate';
+import { DEFAULT_BUNDLE_LIMITS, unpackBundle } from '../src/ui/bundle';
+import { extractZip, MAX_ZIP_ENTRIES } from '../src/ui/disk';
+import { MAX_BROWSER_MEDIA_BYTES, MAX_BROWSER_TOTAL_INPUT_BYTES } from '../src/ui/input-limits';
 
 function arg(name: string): string | undefined {
   return process.argv
@@ -207,6 +211,46 @@ const targets: Target[] = [
     },
   },
   {
+    name: 'unpackBundle',
+    run: (b) => unpackBundle(b),
+    // The two zip targets cover both ways fflate reads an archive the user
+    // supplies: `unzipSync` with a size filter here, the streaming `Unzip` in
+    // extractZip below. Both promise limits that hold on the *inflated* bytes,
+    // since the sizes an archive declares are attacker-controlled.
+    check: (out, input) => {
+      const files = out as { name: string; bytes: Uint8Array }[];
+      if (files.length === 0) bad('an empty file list instead of an error', input);
+      if (files.length > DEFAULT_BUNDLE_LIMITS.maxEntries) bad(`${files.length} entries`, input);
+      let total = 0;
+      for (const f of files) {
+        if (!f.name || f.name === '.' || f.name === '..' || /[\\/]/.test(f.name)) {
+          bad(`an entry named ${JSON.stringify(f.name)}`, input);
+        }
+        if (!(f.bytes instanceof Uint8Array)) bad('a non-Uint8Array entry', input);
+        total += f.bytes.length;
+      }
+      if (total > DEFAULT_BUNDLE_LIMITS.maxTotalBytes) {
+        bad(`${total} bytes against a ${DEFAULT_BUNDLE_LIMITS.maxTotalBytes}-byte limit`, input);
+      }
+    },
+  },
+  {
+    name: 'extractZip',
+    run: (b) => extractZip(b),
+    check: (out, input) => {
+      const r = out as { images: Uint8Array[]; keyBlock?: Uint8Array };
+      const all = r.keyBlock ? [...r.images, r.keyBlock] : r.images;
+      if (all.length > MAX_ZIP_ENTRIES) bad(`${all.length} entries`, input);
+      let total = 0;
+      for (const bytes of all) {
+        if (!(bytes instanceof Uint8Array)) bad('a non-Uint8Array entry', input);
+        if (bytes.length > MAX_BROWSER_MEDIA_BYTES) bad(`a ${bytes.length}-byte entry`, input);
+        total += bytes.length;
+      }
+      if (total > MAX_BROWSER_TOTAL_INPUT_BYTES) bad(`${total} bytes in total`, input);
+    },
+  },
+  {
     name: 'decodeJpeg',
     run: (b) => decodeJpeg(b),
     // The strongest check in this file. A structural assertion cannot tell a
@@ -359,6 +403,13 @@ async function validSeeds(): Promise<Map<string, Uint8Array>> {
     ['unpackSqlite', packSqlite(randomBytes())],
     ['unwrapBinary', wrapBinary(randomBytes(), 'branded')],
     ['decodeJpeg', jpegBytes],
+    // Deflated (fflate's default level), so mutations reach the inflate path
+    // and not only the ZIP headers.
+    ['unpackBundle', zipSync({ 'a.txt': randomBytes(), 'dir/b.bin': randomBytes() })],
+    [
+      'extractZip',
+      zipSync({ 'IMG_0001.jpg': jpegBytes, 'notes.txt': randomBytes(), 'x.key': keyBlock }),
+    ],
   ]);
 }
 
