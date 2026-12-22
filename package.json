@@ -102,7 +102,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
-    "@microsoft/api-extractor": "7.60.2",
+    "@microsoft/api-extractor": "7.61.0",
     "@pdf-lib/fontkit": "1.1.1",
     "@playwright/test": "^1.65.2",
     "@stryker-mutator/core": "^10.1.1",
@@ -124,9 +124,9 @@
     "jpeg-js": "0.4.4",
     "pngjs": "^7.0.0",
     "prettier": "^3.10.2",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.3",
-    "vite": "^8.4.0",
+    "vite": "^8.4.3",
     "vitest": "^4.1.12"
   },
   "overrides": {
