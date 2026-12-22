@@ -71,13 +71,22 @@ jobs:
       # requirements-compliance.lock is left to ci.yml: it carries reviewed
       # ignores that belong in one place only, and it is a dev-only environment
       # fed nothing but published test vectors.
+      #
+      # Accepted: CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9), pillow <= 13.0.0. The
+      # INT32_MIN / -1 overflow (SIGFPE) is only in ImageMath's integer divide and
+      # modulo. Nothing in python/ uses ImageMath, and no other Pillow module
+      # imports it or _imagingmath, so decoding an untrusted image never reaches
+      # it. Fixed upstream (python-pillow/Pillow#10641) but not yet released:
+      # take the release through the tier B review, then drop this ignore here and
+      # in ci.yml.
       - name: Audit Python dependencies
         if: ${{ !cancelled() && steps.pip-install.outcome == 'success' }}
         run: |
           status=0
           for lock in requirements requirements-dev requirements-erasure requirements-steganalysis; do
             echo "::group::python/$lock.lock"
-            pip-audit -r "python/$lock.lock" --require-hashes || status=1
+            pip-audit -r "python/$lock.lock" --require-hashes \
+              --ignore-vuln CVE-2026-137940 || status=1
             echo "::endgroup::"
           done
           exit "$status"
