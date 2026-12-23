@@ -448,6 +448,8 @@ jobs:
       # correctly under cryptography 50 (identical CAVP results), so the bounds look
       # conservative rather than load-bearing: revisit when upstream relaxes them.
       # `click` was pinned forward instead, since that one was ours to fix.
+      # CVE-2026-137940 (pillow ImageMath) is accepted for the reason given at the
+      # runtime audit below.
       - name: Audit compliance dependencies
         run: >-
           pip-audit -r python/requirements-compliance.lock --require-hashes
@@ -457,6 +459,7 @@ jobs:
           --ignore-vuln PYSEC-2026-3553
           --ignore-vuln PYSEC-2026-3554
           --ignore-vuln GHSA-537c-gmf6-5ccf
+          --ignore-vuln CVE-2026-137940
 
       # CI=true turns a missing TestU01 into a hard failure instead of a skip, so
       # the randomness group can never quietly stop running.
@@ -500,8 +503,17 @@ jobs:
           ruff check python
           mypy python/stegoshard
 
+      # Accepted: CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9), pillow <= 13.0.0. The
+      # INT32_MIN / -1 overflow (SIGFPE) is only in ImageMath's integer divide and
+      # modulo. Nothing in python/ uses ImageMath, and no other Pillow module
+      # imports it or _imagingmath, so decoding an untrusted image never reaches
+      # it. Fixed upstream (python-pillow/Pillow#10641) but not yet released:
+      # take the release through the tier B review, then drop this ignore here,
+      # in the compliance audit above and in security-watch.yml.
       - name: Audit Python runtime dependencies
-        run: pip-audit -r python/requirements.lock --require-hashes
+        run: >-
+          pip-audit -r python/requirements.lock --require-hashes
+          --ignore-vuln CVE-2026-137940
 
       - name: Generate reproducible Python runtime SBOM
         run: >-
