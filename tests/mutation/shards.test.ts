@@ -47,7 +47,7 @@ type Mutate =
 async function mutantKeys(file: string, mutate: Mutate): Promise<string[]> {
   const result = await new Instrumenter(silent).instrument(
     [{ name: file, content: read(file), mutate }],
-    { plugins: null, excludedMutations: [], ignorers: [] },
+    { plugins: null, excludedMutations: [], ignorers: [], legacyDecorators: true },
   );
   return result.mutants.map(
     (m) =>
