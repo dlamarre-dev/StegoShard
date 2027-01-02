@@ -74,11 +74,29 @@ updates:
           - typescript
           - tsx
           - '@microsoft/api-extractor'
+      # The routine batch, tier D only. The groups above are not enough to keep
+      # the other tiers out: #293 and #300 both arrived with vite, tsx and
+      # api-extractor in this group, so they are excluded here by name. Keep this
+      # list in step with `shipped` and `build-chain`.
       dev-dependencies:
         dependency-type: development
         update-types:
           - minor
           - patch
+        exclude-patterns:
+          - fflate
+          - hash-wasm
+          - jsqr
+          - pdf-lib
+          - qrcode
+          - webextension-polyfill
+          - fast-png
+          - jpeg-js
+          - '@pdf-lib/*'
+          - vite
+          - typescript
+          - tsx
+          - '@microsoft/api-extractor'
     ignore:
       # Hold vitest at 4.x until `@stryker-mutator/vitest-runner` supports 5.
       #
